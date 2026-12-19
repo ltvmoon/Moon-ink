@@ -57,16 +57,30 @@ object BundledLibrary {
         )
     }
 
+    const val PAYPAL_SUPPORT_LINK_ID = "link_paypal"
+    const val LEGACY_COFFEE_LINK_ID = "link_coffee"
+    const val PAYPAL_DONATE_EMAIL = "ltvmoon@gmail.com"
+    const val PAYPAL_DONATE_URL =
+        "https://www.paypal.com/donate/?business=ltvmoon%40gmail.com&no_recurring=0&currency_code=USD"
+
+    const val BANK_NAME = "VIB"
+    const val BANK_ACCOUNT_HOLDER = "LƯƠNG THIÊN TÀI NGHĨA"
+    const val BANK_ACCOUNT_NUMBER = "353326404"
+
+    fun paypalSupportLink(createdAt: Long = System.currentTimeMillis()): SupportLinkEntity {
+        return SupportLinkEntity(
+            id = PAYPAL_SUPPORT_LINK_ID,
+            label = "Donate via PayPal",
+            url = PAYPAL_DONATE_URL,
+            platform = PAYPAL_DONATE_EMAIL,
+            createdAt = createdAt
+        )
+    }
+
     fun defaultSupportLinks(): List<SupportLinkEntity> {
         val now = System.currentTimeMillis()
         return listOf(
-            SupportLinkEntity(
-                id = "link_coffee",
-                label = "Mời một ly cà phê",
-                url = "https://buymeacoffee.com",
-                platform = "Donate",
-                createdAt = now
-            ),
+            paypalSupportLink(createdAt = now),
             SupportLinkEntity(
                 id = "link_shopee",
                 label = "Phụ kiện đọc sách",

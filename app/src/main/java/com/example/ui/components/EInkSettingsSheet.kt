@@ -35,8 +35,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
@@ -64,6 +66,27 @@ fun EInkSettingsSheet(
     val tone = LocalEInkTone.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
+    val baseTypography = MaterialTheme.typography
+    val sheetTypography = if (showReaderControls) {
+        baseTypography.copy(
+            titleLarge = baseTypography.titleLarge.scaledBy(1.28f),
+            titleMedium = baseTypography.titleMedium.scaledBy(1.28f),
+            titleSmall = baseTypography.titleSmall.scaledBy(1.28f),
+            bodyLarge = baseTypography.bodyLarge.scaledBy(1.28f),
+            bodyMedium = baseTypography.bodyMedium.scaledBy(1.28f),
+            bodySmall = baseTypography.bodySmall.scaledBy(1.28f),
+            labelLarge = baseTypography.labelLarge.scaledBy(1.28f),
+            labelMedium = baseTypography.labelMedium.scaledBy(1.28f),
+            labelSmall = baseTypography.labelSmall.scaledBy(1.28f)
+        )
+    } else {
+        baseTypography
+    }
+    val sheetMaxHeight = if (showReaderControls) 720.dp else 580.dp
+    val brandIconSize = if (showReaderControls) 42.dp else 32.dp
+    val closeBtnSize = if (showReaderControls) 58.dp else 48.dp
+    val closeIconSize = if (showReaderControls) 32.dp else 24.dp
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -71,51 +94,59 @@ fun EInkSettingsSheet(
         contentColor = tone.inkPrimary,
         scrimColor = tone.inkPrimary.copy(alpha = 0.25f)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 580.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+        MaterialTheme(
+            colorScheme = MaterialTheme.colorScheme,
+            typography = sheetTypography,
+            shapes = MaterialTheme.shapes
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = sheetMaxHeight)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = if (showReaderControls) 22.dp else 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(if (showReaderControls) 16.dp else 14.dp)
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_moon_ink_brand),
-                        contentDescription = "Biểu tượng Moon-Ink",
-                        contentScale = ContentScale.Fit,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_moon_ink_brand),
+                            contentDescription = "Biểu tượng Moon-Ink",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .size(brandIconSize)
+                                .clip(RoundedCornerShape(8.dp))
+                        )
+                        Text(
+                            text = "Quang học & Đọc sách",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = tone.inkPrimary
+                        )
+                    }
+                    IconButton(
+                        onClick = onDismiss,
                         modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                    )
-                    Text(
-                        text = "Quang học & Đọc sách",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = tone.inkPrimary
-                    )
+                            .size(closeBtnSize)
+                            .testTag("close_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = "Đóng cài đặt",
+                            tint = tone.inkPrimary,
+                            modifier = Modifier.size(closeIconSize)
+                        )
+                    }
                 }
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.testTag("close_settings_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = "Đóng cài đặt",
-                        tint = tone.inkPrimary
-                    )
-                }
-            }
 
-            HorizontalDivider(color = tone.hairline)
+                HorizontalDivider(color = tone.hairline)
 
             // 1. Paper Tone Palette
             SectionTitle("Bảng màu giấy E-Ink")
@@ -361,7 +392,15 @@ fun EInkSettingsSheet(
                 )
             }
         }
+        }
     }
+}
+
+private fun TextStyle.scaledBy(factor: Float): TextStyle {
+    return copy(
+        fontSize = if (fontSize.isSpecified) fontSize * factor else fontSize,
+        lineHeight = if (lineHeight.isSpecified) lineHeight * factor else lineHeight
+    )
 }
 
 @Composable

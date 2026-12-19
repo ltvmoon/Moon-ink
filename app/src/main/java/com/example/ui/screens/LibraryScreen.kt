@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,7 +50,10 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
@@ -88,6 +94,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.BookEntity
+import com.example.data.BundledLibrary
 import com.example.data.CategoryEntity
 import com.example.data.FolderEntity
 import com.example.data.SupportLinkEntity
@@ -134,7 +141,8 @@ fun LibraryScreen(
     onAddSupportLink: (String, String, String) -> Unit,
     onDeleteSupportLink: (String) -> Unit,
     onUpdateSettings: ((EInkSettings) -> EInkSettings) -> Unit,
-    onClearMessage: () -> Unit
+    onClearMessage: () -> Unit,
+    onOpenBankQr: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val tone = LocalEInkTone.current
@@ -143,6 +151,7 @@ fun LibraryScreen(
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var showAddLinkDialog by remember { mutableStateOf(false) }
+    var showPayPalDialog by remember { mutableStateOf(false) }
     var bookToMove by remember { mutableStateOf<BookEntity?>(null) }
     var bookToDelete by remember { mutableStateOf<BookEntity?>(null) }
     var bookToTagCategory by remember { mutableStateOf<BookEntity?>(null) }
@@ -824,24 +833,118 @@ fun LibraryScreen(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
+                    // Primary Donate cards: PayPal + Bank QR Page
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        uiState.supportLinks.forEach { link ->
-                            SupportLinkChip(
-                                link = link,
-                                onOpen = {
-                                    runCatching {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link.url))
-                                        context.startActivity(intent)
-                                    }
-                                },
-                                onDelete = { onDeleteSupportLink(link.id) }
-                            )
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = tone.surfaceElevated,
+                            border = BorderStroke(1.dp, tone.inkPrimary),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(6.dp))
+                                .testTag("donate_paypal_card")
+                                .clickable { showPayPalDialog = true }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Payments,
+                                    contentDescription = null,
+                                    tint = tone.inkPrimary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Donate via PayPal",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                        color = tone.inkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = BundledLibrary.PAYPAL_DONATE_EMAIL,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = tone.inkSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = tone.surfaceElevated,
+                            border = BorderStroke(1.dp, tone.hairline),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(6.dp))
+                                .testTag("open_bank_qr_card")
+                                .clickable(onClick = onOpenBankQr)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.QrCode2,
+                                    contentDescription = null,
+                                    tint = tone.inkPrimary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "QR Ngân hàng",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                        color = tone.inkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${BundledLibrary.BANK_NAME} • ${BundledLibrary.BANK_ACCOUNT_NUMBER}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = tone.inkSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    val extraLinks = uiState.supportLinks.filterNot {
+                        it.id == BundledLibrary.LEGACY_COFFEE_LINK_ID ||
+                            it.id == BundledLibrary.PAYPAL_SUPPORT_LINK_ID ||
+                            it.url.contains("buymeacoffee.com", ignoreCase = true)
+                    }
+                    if (extraLinks.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            extraLinks.forEach { link ->
+                                SupportLinkChip(
+                                    link = link,
+                                    onOpen = {
+                                        runCatching {
+                                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link.url))
+                                            context.startActivity(intent)
+                                        }
+                                    },
+                                    onDelete = { onDeleteSupportLink(link.id) }
+                                )
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
@@ -877,6 +980,118 @@ fun LibraryScreen(
                 showAddLinkDialog = false
             },
             onDismiss = { showAddLinkDialog = false }
+        )
+    }
+
+    if (showPayPalDialog) {
+        var copiedPayPal by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { showPayPalDialog = false },
+            containerColor = tone.paperBase,
+            titleContentColor = tone.inkPrimary,
+            textContentColor = tone.inkPrimary,
+            title = {
+                Text("Donate via PayPal")
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Bạn có thể ủng hộ phát triển Moon-Ink qua địa chỉ PayPal:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = tone.inkSecondary
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = tone.surfaceElevated,
+                        border = BorderStroke(1.dp, tone.hairline),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = BundledLibrary.PAYPAL_DONATE_EMAIL,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = tone.inkPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = {
+                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    cm?.setPrimaryClip(
+                                        ClipData.newPlainText("PayPal", BundledLibrary.PAYPAL_DONATE_EMAIL)
+                                    )
+                                    copiedPayPal = true
+                                },
+                                modifier = Modifier.testTag("dialog_copy_paypal_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.ContentCopy,
+                                    contentDescription = "Sao chép địa chỉ PayPal",
+                                    tint = tone.inkPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (copiedPayPal) {
+                        Text(
+                            text = "Đã sao chép địa chỉ ${BundledLibrary.PAYPAL_DONATE_EMAIL}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = tone.inkSecondary
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showPayPalDialog = false
+                            onOpenBankQr()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("dialog_switch_to_bank_qr_button"),
+                        shape = RoundedCornerShape(4.dp),
+                        border = BorderStroke(1.dp, tone.hairline)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.QrCode2,
+                            contentDescription = null,
+                            tint = tone.inkPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Xem mã QR ngân hàng (${BundledLibrary.BANK_NAME})",
+                            color = tone.inkPrimary
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPayPalDialog = false
+                        runCatching {
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse(BundledLibrary.PAYPAL_DONATE_URL)
+                            )
+                            context.startActivity(intent)
+                        }
+                    },
+                    modifier = Modifier.testTag("dialog_open_paypal_button")
+                ) {
+                    Text("Mở PayPal", color = tone.inkPrimary, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPayPalDialog = false }) {
+                    Text("Đóng", color = tone.inkSecondary)
+                }
+            }
         )
     }
 

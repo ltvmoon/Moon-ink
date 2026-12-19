@@ -40,6 +40,7 @@ import com.example.quotes.QuoteUiState
 import com.example.ui.LibraryViewModel
 import com.example.ui.ReaderViewModel
 import com.example.ui.StatsViewModel
+import com.example.ui.screens.DonateQrScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.ReaderScreen
 import com.example.ui.screens.StatsScreen
@@ -227,7 +228,10 @@ class MainActivity : ComponentActivity() {
                             onUpdateSettings = { transform ->
                                 scope.launch { settingsStore.update(transform) }
                             },
-                            onClearMessage = vm::clearMessage
+                            onClearMessage = vm::clearMessage,
+                            onOpenBankQr = {
+                                navController.navigate(ROUTE_BANK_QR)
+                            }
                         )
                     }
 
@@ -307,6 +311,15 @@ class MainActivity : ComponentActivity() {
                             onBack = { navController.popBackStack() }
                         )
                     }
+                    composable(ROUTE_BANK_QR) {
+                        DisposableEffect(Unit) {
+                            onVolumeKeyTurn = null
+                            onDispose {}
+                        }
+                        DonateQrScreen(
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
                 }
                 }
             }
@@ -316,5 +329,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ROUTE_LIBRARY = "library"
         const val ROUTE_STATS = "stats"
+        const val ROUTE_BANK_QR = "bank_qr"
     }
 }

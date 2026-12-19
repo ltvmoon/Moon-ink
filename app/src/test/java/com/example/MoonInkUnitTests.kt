@@ -450,4 +450,24 @@ class MoonInkUnitTests {
         assertFalse(gate.setAppResumed(false))
         assertFalse(gate.setAppResumed(true))
     }
+
+    @Test
+    fun readerSwipeClassifier_mapsDirectionsAndIgnoresSmallJitter() {
+        val prev = com.example.ui.screens.ReaderSwipeAction.PREV_PAGE
+        val next = com.example.ui.screens.ReaderSwipeAction.NEXT_PAGE
+        val none = com.example.ui.screens.ReaderSwipeAction.NONE
+
+        // Small jitter ignored
+        assertEquals(none, com.example.ui.screens.classifyReaderSwipe(10f, 15f, 40f))
+
+        // Swipe right -> prev page
+        assertEquals(prev, com.example.ui.screens.classifyReaderSwipe(120f, 20f, 40f))
+        // Swipe top-to-bottom (down) -> prev page
+        assertEquals(prev, com.example.ui.screens.classifyReaderSwipe(15f, 140f, 40f))
+
+        // Swipe left -> next page
+        assertEquals(next, com.example.ui.screens.classifyReaderSwipe(-120f, 10f, 40f))
+        // Swipe bottom-to-top (up) -> next page
+        assertEquals(next, com.example.ui.screens.classifyReaderSwipe(-15f, -140f, 40f))
+    }
 }

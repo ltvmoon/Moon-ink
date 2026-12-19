@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -32,8 +33,19 @@ class BookRepository(
         if (existing.isEmpty()) {
             dao.upsertBooks(BundledLibrary.seedEntities())
         }
-        if (dao.countSupportLinks() == 0) {
+        val existingLinks = dao.observeSupportLinks().first()
+        if (existingLinks.isEmpty()) {
             dao.upsertSupportLinks(BundledLibrary.defaultSupportLinks())
+        } else {
+            val legacyCoffee = existingLinks.filter {
+                it.id == BundledLibrary.LEGACY_COFFEE_LINK_ID ||
+                    it.url.contains("buymeacoffee.com", ignoreCase = true)
+            }
+            if (legacyCoffee.isNotEmpty()) {
+                val earliestTs = legacyCoffee.minOf { it.createdAt }
+                legacyCoffee.forEach { dao.deleteSupportLink(it.id) }
+                dao.upsertSupportLink(BundledLibrary.paypalSupportLink(createdAt = earliestTs))
+            }
         }
         if (dao.countCategories() == 0) {
             dao.upsertCategories(BundledLibrary.defaultCategories())
