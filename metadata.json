@@ -1,0 +1,6 @@
+{
+  "name": "Moon-Ink",
+  "description": "Trình đọc sách giả lập màn hình E-Ink Carta với AGSL shader 16 mức xám, cảm biến ánh sáng tự động, TTS, cắt lề PDF và nuôi Linh Thú 2D pixel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

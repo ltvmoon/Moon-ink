@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="eink_warm_paper">#FFE8E6E1</color>
+    <color name="eink_ink_primary">#FF222222</color>
+</resources>
